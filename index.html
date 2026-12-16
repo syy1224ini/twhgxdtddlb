@@ -1501,7 +1501,7 @@ body { padding-right: var(--tools-pad, 0px); }
   <td id="F17b" rowspan="2" style="width:1.8cm;">該層<br>電梯數</td>
   <td id="F17c" rowspan="2" style="width:2.85cm;"><input class="ipt tl" style="width:60px; text-align: center;"></td>
   <td id="F17d" rowspan="2" style="width:1.75cm;">瓦斯</td>
-  <td id="F17e" rowspan="2" style="width:5.6cm;"><input type="checkbox" class="cbx">天然瓦斯<input type="checkbox" class="cbx">桶裝瓦斯<input type="checkbox" class="cbx">電</td>
+  <td id="F17e" rowspan="2" style="width:5.6cm;"><input type="checkbox" class="cbx">天然瓦斯<input type="checkbox" class="cbx">桶裝瓦斯<br><input type="checkbox" class="cbx">電<input type="checkbox" class="cbx">其它<input class="ipt tl" style="width:75px; text-align: center;"></td>
 </tr>
 
 <!-- F18：b~e 由上列跨下來；僅有 a 欄 -->
@@ -1616,7 +1616,7 @@ body { padding-right: var(--tools-pad, 0px); }
       <tr>
         <td id="F26a" style="width:2cm;">格局圖</td>
         <td id="F26b" style="width:18cm; position: relative;">
-		<span style="position: absolute; bottom: 2px; right: 5px; font-size: 10px; color: #333;">20261120版本</span>
+		<span style="position: absolute; bottom: 2px; right: 5px; font-size: 10px; color: #333;">20261216版本</span>
 		</td>
       </tr>
     </table>
@@ -1806,6 +1806,9 @@ function clearAllInputs() {
 
     // F14f 必填
     { target: '#F14f input, #F14f textarea', required: true, msg: '委託總價：請填寫' },
+	
+	// F17e 瓦斯（建物版至少擇一，土地版跳過）
+    { target: '#F17e input[type="checkbox"]', groupAny: true, buildingOnly: true, msg: '瓦斯：請擇一勾選' },
 
     // F20 / F21（至少擇一）
     { target: '#F20b input[type="checkbox"], #F20b input[type="radio"]', groupAny: true, msg: '主要建材(土地勾無)：請擇一勾選' },
@@ -1844,11 +1847,18 @@ function clearAllInputs() {
   function validate(){
     const rules = [...VALIDATION_RULES];
     collectRequiredFromDOM(rules);
+	
+	// 判斷目前是否為土地版
+    const f07b = document.getElementById('F07b');
+    const isLand = f07b && f07b.textContent.includes('地號');
 
     const errors = [];
     clearMarks();
 
     rules.forEach(rule=>{
+	  // 若規則標記 buildingOnly: true 且目前為土地版，直接跳過不檢查
+      if (rule.buildingOnly && isLand) return;
+	  
       const targets = Array.isArray(rule.target) ? rule.target : [rule.target];
       let ok = true, nodes = [];
 
@@ -2428,7 +2438,7 @@ function switchToBuilding() {
   // 11. 瓦斯 (F17e 勾選哪一個就留哪個)
   let gasInfo = '';
   const f17eCheckboxes = document.querySelectorAll('#F17e input[type="checkbox"]');
-  const gasOptions = ['天然瓦斯', '桶裝瓦斯', '電'];
+  const gasOptions = ['天然', '桶裝', '電', '其它'];
   f17eCheckboxes.forEach((cb, idx) => {
     if (cb.checked && gasOptions[idx]) {
       gasInfo = gasOptions[idx];
